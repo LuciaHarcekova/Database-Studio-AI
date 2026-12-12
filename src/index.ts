@@ -1,5 +1,6 @@
-import {MongoClient} from "mongodb";
 import {config} from "dotenv";
+import {ConnectionManager} from "./services/connection-manager.js";
+import {DatabaseService} from "./services/database-service.js";
 
 config();
 
@@ -10,15 +11,20 @@ async function main(): Promise<void> {
     throw new Error("MONGODB_URI environment variable is not set");
   }
 
-  const client = new MongoClient(uri);
+  const connectionManager = new ConnectionManager({ uri });
 
   try {
-    await client.connect();
-    console.log("Connected to MongoDB");
-    const result = await client.db("admin").command({ ping: 1 });
-    console.log(result);
+       const client = await connectionManager.connect();
+       const databaseService = new DatabaseService(client);
+       const databases = await databaseService.listDatabase();
+       console.log("Databases:", databases);
+
+       for (const dbName of databases) {
+            const collection = await databaseService.listCollections(dbName);
+            console.log(`Collections in ${dbName}:`, collection);
+       }
   } finally {
-    await client.close();
+    connectionManager.disconnect();
   }
 }
 
