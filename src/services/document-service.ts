@@ -9,7 +9,10 @@ import type {
     UpdateResult,
     DeleteResult
 } from "mongodb";
-
+import {
+    calculateSkip,
+    calculateTotalPages
+} from "../utils/pagination.js";
 import type {
     QueryOptions,
     QueryResult
@@ -95,16 +98,7 @@ export class DocumentService {
             pageSize = 20
         } = options;
 
-        if (!Number.isSafeInteger(page) || page < 1) {
-            throw new Error("Page must be a positive integer");
-        }
-
-        if (!Number.isSafeInteger(pageSize) ||
-            pageSize < 1 || pageSize > 100) {
-            throw new Error("Page size must be between 1 and 100");
-        }
-
-        const skip = (page - 1) * pageSize;
+        const skip = calculateSkip(page, pageSize);
 
         if (!Number.isSafeInteger(skip)) {
             throw new Error("Pagination offset is too large");
@@ -129,8 +123,9 @@ export class DocumentService {
             collection.countDocuments(filter)
         ]);
 
-        const totalPages = Math.ceil(
-            totalDocuments / pageSize
+        const totalPages = calculateTotalPages(
+            totalDocuments,
+            pageSize
         );
 
         return {
