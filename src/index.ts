@@ -4,6 +4,9 @@ import { DatabaseService } from "./services/database-service.js";
 import { DocumentService } from "./services/document-service.js";
 import type { Destination } from "./types/destination.js";
 import { IndexService } from "./services/index-service.js";
+import {
+    QueryAnalysisService
+} from "./services/query-analysis-service.js";
 
 config();
 
@@ -45,57 +48,49 @@ async function main(): Promise<void> {
 
         console.log("First page:", firstPage);
 
+        const options = {
+            filter: { city: "City_25000" }
+        };
 
+        const queryAnalysisService = new QueryAnalysisService(client);
         const indexService = new IndexService(client);
 
-        const indexes = await indexService.listIndexes(
-            databaseName,
-            collectionName
-        );
+        const before =
+            await queryAnalysisService.analyzeQuery(
+                databaseName,
+                collectionName,
+                options
+            );
 
-        console.log("Indexes:", indexes);
-
-        const cityIndex = await indexService.createIndex(
-            databaseName,
-            collectionName,
-            { city: 1 },
-            { name: "city_lookup" }
-        );
-
-        console.log("Created:", cityIndex);
-
-        const compoundIndex = await indexService.createIndex(
+        await indexService.createIndex(
             databaseName,
             collectionName,
-            { visited: 1, city: 1 },
-            { name: "visited_city_lookup" }
+            { city: 1 }
         );
 
-        console.log("Created:", compoundIndex);
+        const after =
+            await queryAnalysisService.analyzeQuery(
+                databaseName,
+                collectionName,
+                options
+            );
 
-        const updatedIndexes = await indexService.listIndexes(
-            databaseName,
-            collectionName
-        );
-
-        console.log("Updated indexes:", updatedIndexes);
-
-
-        await indexService.dropIndex(
-            databaseName,
-            collectionName,
-            cityIndex
-        );
-
-
-        console.log("Dropped:", cityIndex);
-
-        const remainingIndexes = await indexService.listIndexes(
-            databaseName,
-            collectionName
-        );
-
-        console.log("Remaining indexes:", remainingIndexes);
+        console.table([
+            {
+                scenario: "Before index",
+                returned: before.documentsReturned,
+                examined: before.documentsExamined,
+                keys: before.keysExamined,
+                timeMs: before.executionTimeMs
+            },
+            {
+                scenario: "After index",
+                returned: after.documentsReturned,
+                examined: after.documentsExamined,
+                keys: after.keysExamined,
+                timeMs: after.executionTimeMs
+            }
+        ]);
 
     } finally {
         await connectionManager.disconnect();

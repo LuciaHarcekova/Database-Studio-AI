@@ -94,7 +94,6 @@ afterAll(async () => {
     }
 });
 
-
 describe("DocumentService integration", () => {
     it("should retrieve all destinations", async () => {
         const documents = await documentService
