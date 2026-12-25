@@ -1,5 +1,5 @@
 import { config } from "dotenv";
-import { ConnectionManager } from "./services/connection-manager.js";
+import { ConnectionRegistry } from "./services/connection-registry.js";
 import { DatabaseService } from "./services/database-service.js";
 import { DocumentService } from "./services/document-service.js";
 import type { Destination } from "./types/destination.js";
@@ -21,14 +21,32 @@ async function main(): Promise<void> {
         throw new Error("MONGODB_URI environment variable is not set");
     }
 
-    const connectionManager = new ConnectionManager({ uri });
+    const registry = new ConnectionRegistry();
 
+    registry.register({
+        id: "local-dev",
+        name: "Local development",
+        config: {
+            uri,
+            maxPoolSize: 10,
+            minPoolSize: 0
+        }
+    });
 
     try {
-        const client = await connectionManager.connect();
-        const databaseService = new DatabaseService(client);
-        const databases = await databaseService.listDatabase();
-        console.log("Databases:", databases);
+        const manager = registry.getManager("local-dev");
+
+        manager.on("statusChanged", (status) => {
+            console.log("Connection status:", status);
+        });
+
+        const client = await registry.connect("local-dev");
+
+        const health = await manager.checkHealth();
+
+        console.log("Connection health:", health);
+
+        console.table(registry.listConnections());
 
         const documentService = new DocumentService(client);
 
@@ -151,8 +169,9 @@ async function main(): Promise<void> {
             schema.executionTimeMs.toFixed(2),
             "ms"
         );
+
     } finally {
-        await connectionManager.disconnect();
+        await registry.disconnectAll();
     }
 
 }
