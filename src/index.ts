@@ -8,6 +8,9 @@ import { AggregationService } from "./services/aggregation-service.js";
 import {
     QueryAnalysisService
 } from "./services/query-analysis-service.js";
+import {
+    SchemaAnalysisService
+} from "./services/schema-analysis-service.js";
 
 config();
 
@@ -119,7 +122,35 @@ async function main(): Promise<void> {
             "ms"
         );
 
+        const schemaService = new SchemaAnalysisService(client);
 
+        const schema = await schemaService.analyzeCollection(
+            "travel_db",
+            "destinations",
+            {
+                sampleSize: 100,
+                maxDepth: 5
+            }
+        );
+
+        console.log("Schema analysis");
+        console.log("Sampled documents:", schema.sampledDocuments);
+
+        console.table(
+            schema.fields.map(field => ({
+                field: field.path,
+                types: field.types.map(type => type.type).join(", "),
+                occurrences: field.occurrences,
+                missing: field.missing,
+                percentage: `${field.percentage.toFixed(1)}%`
+            }))
+        );
+
+        console.log(
+            "Analysis duration:",
+            schema.executionTimeMs.toFixed(2),
+            "ms"
+        );
     } finally {
         await connectionManager.disconnect();
     }
