@@ -4,6 +4,7 @@ import { DatabaseService } from "./services/database-service.js";
 import { DocumentService } from "./services/document-service.js";
 import type { Destination } from "./types/destination.js";
 import { IndexService } from "./services/index-service.js";
+import { AggregationService } from "./services/aggregation-service.js";
 import {
     QueryAnalysisService
 } from "./services/query-analysis-service.js";
@@ -91,10 +92,38 @@ async function main(): Promise<void> {
                 timeMs: after.executionTimeMs
             }
         ]);
+        const aggregationService = new AggregationService(client);
+
+        const aggregationResult =
+            await aggregationService.executePipeline(
+                "travel_db",
+                "destinations",
+                [
+                    { $match: { visited: true } },
+                    {
+                        $group: {
+                            _id: "$country",
+                            total: { $sum: 1 }
+                        }
+                    },
+                    { $sort: { total: -1 } }
+                ]
+            );
+
+        console.log("Visited destinations by country:");
+        console.table(aggregationResult.documents);
+
+        console.log(
+            "Execution time:",
+            aggregationResult.executionTimeMs.toFixed(2),
+            "ms"
+        );
+
 
     } finally {
         await connectionManager.disconnect();
     }
+
 }
 
 main().catch((error) => {
