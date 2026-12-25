@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { validatePagination, calculateSkip, calculateTotalPages } from "../../src/utils/pagination";
+import {
+    validatePagination,
+    calculateSkip,
+    calculateTotalPages
+} from "../../src/utils/pagination.js";
 
 describe("calculateSkip", () => {
     it.each([
