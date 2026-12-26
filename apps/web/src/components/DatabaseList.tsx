@@ -1,7 +1,5 @@
-import type { Database } from "../types/database";
-
 interface DatabaseListProps {
-    databases: Database[];
+    databases: string[];
     selectedDatabase: string | null;
     onSelect: (name: string) => void;
 }
@@ -17,13 +15,13 @@ export function DatabaseList({
 
             {databases.map(database => (
                 <button
-                    key={database.name}
+                    key={database}
                     aria-pressed={
-                        selectedDatabase === database.name
+                        selectedDatabase === database
                     }
-                    onClick={() => onSelect(database.name)}
+                    onClick={() => onSelect(database)}
                 >
-                    {database.name}
+                    {database}
                 </button>
             ))}
         </div>
