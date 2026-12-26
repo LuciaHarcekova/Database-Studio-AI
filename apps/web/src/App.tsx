@@ -1,61 +1,73 @@
 import { useState } from "react";
-import "./App.css";
 
-const databases = [
-    {
-        name: "admin",
-        collections: ["system.version"]
-    },
-    {
-        name: "config",
-        collections: ["system.sessions"]
-    },
-    {
-        name: "local",
-        collections: ["startup_log"]
-    },
-    {
-        name: "travel_db",
-        collections: ["destinations", "trips", "users"]
-    }
-];
+import { DatabaseList } from "./components/DatabaseList";
+import { CollectionList } from "./components/CollectionList";
+import { DocumentList } from "./components/DocumentList";
+
+import {
+    databases,
+    documentsByNamespace
+} from "./data/mock-data";
+
+import "./App.css";
 
 function App() {
     const [selectedDatabase, setSelectedDatabase] =
+        useState<string | null>(null);
+
+    const [selectedCollection, setSelectedCollection] =
         useState<string | null>(null);
 
     const database = databases.find(
         db => db.name === selectedDatabase
     );
 
+    const namespace =
+        selectedDatabase && selectedCollection
+            ? `${selectedDatabase}.${selectedCollection}`
+            : null;
+
+    const documents = namespace
+        ? documentsByNamespace[namespace] ?? []
+        : [];
+
+    function handleDatabaseSelect(name: string) {
+        setSelectedDatabase(name);
+        setSelectedCollection(null);
+    }
+
     return (
-        <div>
+        <div className="app">
             <h1>Database Studio AI</h1>
 
-            <h2>Databases</h2>
+            <div className="app-content">
+                <aside className="sidebar">
+                    <DatabaseList
+                        databases={databases}
+                        selectedDatabase={selectedDatabase}
+                        onSelect={handleDatabaseSelect}
+                    />
 
-            {databases.map(database => (
-                <button
-                    key={database.name}
-                    onClick={() =>
-                        setSelectedDatabase(database.name)
-                    }
-                >
-                    {database.name}
-                </button>
-            ))}
+                    {database && (
+                        <CollectionList
+                            collections={database.collections}
+                            selectedCollection={selectedCollection}
+                            onSelect={setSelectedCollection}
+                        />
+                    )}
+                </aside>
 
-            <p>
-                Selected database: {selectedDatabase ?? "None"}
-            </p>
-
-            <h2>Collections</h2>
-
-            <ul>
-                {database?.collections.map(collection => (
-                    <li key={collection}>{collection}</li>
-                ))}
-            </ul>
+                <main className="workspace">
+                    {namespace ? (
+                        <>
+                            <h2>{namespace}</h2>
+                            <DocumentList documents={documents} />
+                        </>
+                    ) : (
+                        <p>Select a collection to get started.</p>
+                    )}
+                </main>
+            </div>
         </div>
     );
 }
