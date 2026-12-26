@@ -1,40 +1,62 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import { DatabaseList } from "./components/DatabaseList";
-import { CollectionList } from "./components/CollectionList";
-import { DocumentList } from "./components/DocumentList";
-
-import {
-    databases,
-    documentsByNamespace
-} from "./data/mock-data";
+import type { DataService } from "./services/data-service";
 
 import "./App.css";
 
-function App() {
+interface AppProps {
+    dataService: DataService;
+}
+
+function App({ dataService }: AppProps) {
+    const [databases, setDatabases] =
+        useState<string[]>([]);
+
+    const [databasesLoading, setDatabasesLoading] =
+        useState(true);
+
+    const [databasesError, setDatabasesError] =
+        useState<string | null>(null);
+
     const [selectedDatabase, setSelectedDatabase] =
         useState<string | null>(null);
 
-    const [selectedCollection, setSelectedCollection] =
-        useState<string | null>(null);
+    useEffect(() => {
+        let ignore = false;
 
-    const database = databases.find(
-        db => db.name === selectedDatabase
-    );
+        async function loadDatabases() {
+            setDatabasesLoading(true);
+            setDatabasesError(null);
 
-    const namespace =
-        selectedDatabase && selectedCollection
-            ? `${selectedDatabase}.${selectedCollection}`
-            : null;
+            try {
+                const result =
+                    await dataService.listDatabases();
 
-    const documents = namespace
-        ? documentsByNamespace[namespace] ?? []
-        : [];
+                if (!ignore) {
+                    setDatabases(result);
+                }
+            } catch (error) {
+                if (!ignore) {
+                    setDatabasesError(
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to load databases"
+                    );
+                }
+            } finally {
+                if (!ignore) {
+                    setDatabasesLoading(false);
+                }
+            }
+        }
 
-    function handleDatabaseSelect(name: string) {
-        setSelectedDatabase(name);
-        setSelectedCollection(null);
-    }
+        void loadDatabases();
+
+        return () => {
+            ignore = true;
+        };
+    }, [dataService]);
 
     return (
         <div className="app">
@@ -42,30 +64,26 @@ function App() {
 
             <div className="app-content">
                 <aside className="sidebar">
-                    <DatabaseList
-                        databases={databases}
-                        selectedDatabase={selectedDatabase}
-                        onSelect={handleDatabaseSelect}
-                    />
-
-                    {database && (
-                        <CollectionList
-                            collections={database.collections}
-                            selectedCollection={selectedCollection}
-                            onSelect={setSelectedCollection}
+                    {databasesLoading ? (
+                        <p>Loading databases...</p>
+                    ) : databasesError ? (
+                        <p role="alert">{databasesError}</p>
+                    ) : databases.length === 0 ? (
+                        <p>No databases found.</p>
+                    ) : (
+                        <DatabaseList
+                            databases={databases}
+                            selectedDatabase={selectedDatabase}
+                            onSelect={setSelectedDatabase}
                         />
                     )}
                 </aside>
 
                 <main className="workspace">
-                    {namespace ? (
-                        <>
-                            <h2>{namespace}</h2>
-                            <DocumentList documents={documents} />
-                        </>
-                    ) : (
-                        <p>Select a collection to get started.</p>
-                    )}
+                    <p>
+                        Selected database:
+                        {selectedDatabase ?? " None"}
+                    </p>
                 </main>
             </div>
         </div>
