@@ -12,12 +12,22 @@ import {
     errorHandler
 } from "./middleware/error-handler.js";
 
+import type {
+    DocumentService
+} from "../services/document-service.js";
+
+import {
+    createDocumentRouter
+} from "./routes/document-routes.js";
+
 interface AppDependencies {
     databaseService: DatabaseService;
+    documentService: DocumentService;
 }
 
 export function createApp({
-    databaseService
+    databaseService,
+    documentService
 }: AppDependencies) {
     const app = express();
 
@@ -32,6 +42,11 @@ export function createApp({
     app.use(
         "/api/databases",
         createDatabaseRouter(databaseService)
+    );
+
+    app.use(
+        "/api/databases/:databaseName/collections/:collectionName/documents",
+        createDocumentRouter(documentService)
     );
 
     app.use((_req, res) => {

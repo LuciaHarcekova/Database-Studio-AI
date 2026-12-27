@@ -14,6 +14,10 @@ import {
     createApp
 } from "../../src/server/app.js";
 
+import {
+    DocumentService
+} from "../../src/services/document-service.js";
+
 export async function createTestApp() {
     const uri = process.env.MONGODB_TEST_URI;
 
@@ -60,11 +64,12 @@ export async function createTestApp() {
 
         await database.createCollection("users");
 
-        const databaseService =
-            new DatabaseService(client);
+        const databaseService = new DatabaseService(client);
+        const documentService = new DocumentService(client);
 
         const app = createApp({
-            databaseService
+            databaseService,
+            documentService
         });
 
         return {
