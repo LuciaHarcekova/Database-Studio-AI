@@ -15,7 +15,8 @@
     "test:integration": "vitest run tests/integration",
     "test:coverage": "vitest run --coverage",
     "dev:server": "tsx watch src/server/index.ts",
-    "start:server": "node dist/server/index.js"
+    "start:server": "node dist/server/index.js",
+    "test:http": "vitest run tests/integration/http"
   },
   "repository": {
     "type": "git",

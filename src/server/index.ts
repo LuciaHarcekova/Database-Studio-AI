@@ -8,6 +8,10 @@ import {
     DatabaseService
 } from "../services/database-service.js";
 
+import {
+    DocumentService
+} from "../services/document-service.js";
+
 async function main() {
     const uri = process.env.MONGODB_URI;
     const port = Number(process.env.PORT ?? 3000);
@@ -34,8 +38,12 @@ async function main() {
         const databaseService =
             new DatabaseService(client);
 
+        const documentService = 
+            new DocumentService(client);
+
         const app = createApp({
-            databaseService
+            databaseService,
+            documentService
         });
 
         const server = app.listen(
