@@ -36,11 +36,14 @@ describe("Data Explorer", () => {
         expect(service.listCollections)
             .toHaveBeenCalledWith("travel_db");
 
-        expect(service.findDocuments)
-            .toHaveBeenCalledWith(
-                "travel_db",
-                "destinations"
-            );
+        expect(service.queryDocuments).toHaveBeenCalledWith(
+            "travel_db",
+            "destinations",
+            {
+                page: 1,
+                pageSize: 3
+            }
+        );
     });
 
     it("displays an error when databases cannot be loaded", async () => {
