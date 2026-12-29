@@ -31,6 +31,7 @@ export function DataExplorer() {
                 selectedDatabase={selectedDatabase}
                 selectedCollection={selectedCollection}
             />
+            
         </div>
     );
 }

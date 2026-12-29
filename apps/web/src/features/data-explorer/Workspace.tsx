@@ -1,6 +1,6 @@
-import { DocumentList } from "../../components/DocumentList";
-import { AsyncContent } from "../../components/common/AsyncContent";
-import { useDocuments } from "../../hooks/useDocuments";
+import {
+    DocumentManagement
+} from "../document-management/DocumentManagement";
 
 interface WorkspaceProps {
     selectedDatabase: string | null;
@@ -11,22 +11,20 @@ export function Workspace({
     selectedDatabase,
     selectedCollection
 }: WorkspaceProps) {
-    const documents = useDocuments(
-        selectedDatabase,
-        selectedCollection
-    );
-
     return (
         <main className="workspace">
-            <AsyncContent
-                state={documents}
-                loadingMessage="Loading documents..."
-                idleMessage="Select a collection."
-            >
-                {(data) => (
-                    <DocumentList documents={data} />
-                )}
-            </AsyncContent>
+            {selectedDatabase && selectedCollection ? (
+                <DocumentManagement
+                    key={JSON.stringify([
+                        selectedDatabase,
+                        selectedCollection
+                    ])}
+                    databaseName={selectedDatabase}
+                    collectionName={selectedCollection}
+                />
+            ) : (
+                <p>Select a collection.</p>
+            )}
         </main>
     );
 }

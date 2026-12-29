@@ -16,14 +16,27 @@ export class HttpClient {
         this.baseUrl = baseUrl;
     }
 
-    public async get(path: string): Promise<unknown> {
+    private async request(
+        method: string,
+        path: string,
+        body?: unknown
+    ): Promise<unknown> {
+        const headers: Record<string, string> = {
+            Accept: "application/json"
+        };
+
+        if (body !== undefined) {
+            headers["Content-Type"] = "application/json";
+        }
+
         const response = await fetch(
             `${this.baseUrl}${path}`,
             {
-                method: "GET",
-                headers: {
-                    Accept: "application/json"
-                }
+                method,
+                headers,
+                ...(body !== undefined
+                    ? { body: JSON.stringify(body) }
+                    : {})
             }
         );
 
@@ -34,6 +47,32 @@ export class HttpClient {
             );
         }
 
+        if (response.status === 204) {
+            return undefined;
+        }
+
         return response.json();
+    }
+
+    public get(path: string): Promise<unknown> {
+        return this.request("GET", path);
+    }
+
+    public post(
+        path: string,
+        body: unknown
+    ): Promise<unknown> {
+        return this.request("POST", path, body);
+    }
+
+    public patch(
+        path: string,
+        body: unknown
+    ): Promise<unknown> {
+        return this.request("PATCH", path, body);
+    }
+
+    public delete(path: string): Promise<unknown> {
+        return this.request("DELETE", path);
     }
 }
