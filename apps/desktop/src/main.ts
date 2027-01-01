@@ -2,6 +2,12 @@ import {
     app,
     BrowserWindow
 } from "electron";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const currentDirectory = path.dirname(
+    fileURLToPath(import.meta.url)
+);
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -15,6 +21,11 @@ async function createWindow(): Promise<void> {
         backgroundColor: "#ffffff",
 
         webPreferences: {
+            preload: path.join(
+                currentDirectory,
+                "preload.cjs"
+            ),
+
             nodeIntegration: false,
             contextIsolation: true,
             sandbox: true
